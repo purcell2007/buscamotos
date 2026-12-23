@@ -15,7 +15,10 @@ const state = {
   ccRange: '',
   license: '',
   sellerType: '',
-  portals: ['wallapop', 'milanuncios', 'motosnet', 'autoscout24'],
+  portals: [
+    'wallapop', 'milanuncios', 'motosnet', 'autoscout24',
+    'ocasionplus', 'vendoencanarias', 'tablondeanuncios', 'anundos'
+  ],
   onlyBestPrice: false,
   sort: 'relevance',
   lastData: null
@@ -124,6 +127,7 @@ const els = {
   resultsHeadline: document.getElementById('resultsHeadline'),
   resultsSubline: document.getElementById('resultsSubline'),
   activeChips: document.getElementById('activeChips'),
+  externalShortcutLinks: document.getElementById('externalShortcutLinks'),
   bestPriceBanner: document.getElementById('bestPriceBanner'),
   bestPriceBannerText: document.getElementById('bestPriceBannerText'),
   bannerFilterBestBtn: document.getElementById('bannerFilterBestBtn'),
@@ -355,6 +359,32 @@ function renderPortalStatuses(portalStatuses) {
         <span>${s.ok ? `${s.count}` : 'offline'}</span>
       </span>`
     )
+    .join('');
+}
+
+function renderExternalShortcuts(origin) {
+  if (!els.externalShortcutLinks) return;
+  const query = encodeURIComponent([state.make, state.q].filter(Boolean).join(' ').trim() || 'moto');
+  const isLP = origin?.province === 'Las Palmas';
+  const daUrl = isLP
+    ? 'https://domingoalonsoocasion.com/motos/ocasion/las-palmas/'
+    : 'https://domingoalonsoocasion.com/motos/ocasion/tenerife/';
+  const fbCity = isLP ? 'laspalmas' : 'santacruzdetenerife';
+  const fbUrl = `https://www.facebook.com/marketplace/${fbCity}/search?query=${query}`;
+  const maUrl = `https://www.milanuncios.com/motos-de-segunda-mano-en-canarias/?s=${query}`;
+  const mnUrl = isLP
+    ? 'https://motos.coches.net/segunda-mano/las_palmas/'
+    : 'https://motos.coches.net/segunda-mano/santa_cruz_de_tenerife/';
+
+  const links = [
+    { label: 'Domingo Alonso Ocasión ↗', url: daUrl },
+    { label: 'Facebook Marketplace ↗', url: fbUrl },
+    { label: 'Milanuncios Canarias ↗', url: maUrl },
+    { label: 'Motos.net ↗', url: mnUrl }
+  ];
+
+  els.externalShortcutLinks.innerHTML = links
+    .map(l => `<a class="ext-pill" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)}</a>`)
     .join('');
 }
 
@@ -661,7 +691,9 @@ async function runSearch({ refresh = false } = {}) {
   if (state.ccRange) params.set('ccRange', state.ccRange);
   if (state.license) params.set('license', state.license);
   if (state.sellerType) params.set('sellerType', state.sellerType);
-  if (state.portals.length && state.portals.length < 4) params.set('portals', state.portals.join(','));
+  if (state.portals.length && state.meta && state.portals.length < state.meta.portals.length) {
+    params.set('portals', state.portals.join(','));
+  }
   if (state.onlyBestPrice) params.set('onlyBestPrice', 'true');
   if (refresh) params.set('refresh', 'true');
 
@@ -681,6 +713,7 @@ async function runSearch({ refresh = false } = {}) {
     populateMakes(data.availableMakes);
     updateMapOverlay(data.origin, data.radiusKm, data.listings);
     renderActiveChips();
+    renderExternalShortcuts(data.origin);
 
     const originShort = data.origin.name.split(' (')[0];
     els.resultsHeadline.textContent = `${data.total} ${data.total === 1 ? 'moto encontrada' : 'motos encontradas'} en un radio de ${data.radiusKm} km`;
@@ -732,7 +765,9 @@ function resetAllFilters() {
   state.license = '';
   state.sellerType = '';
   state.onlyBestPrice = false;
-  state.portals = ['wallapop', 'milanuncios', 'motosnet', 'autoscout24'];
+  state.portals = state.meta
+    ? state.meta.portals.map(p => p.id)
+    : ['wallapop', 'milanuncios', 'motosnet', 'autoscout24', 'ocasionplus', 'vendoencanarias', 'tablondeanuncios', 'anundos'];
   state.sort = 'relevance';
 
   els.heroQuery.value = '';

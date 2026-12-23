@@ -21,12 +21,34 @@ export const PORTALS_META = {
   wallapop: { id: 'wallapop', name: 'Wallapop', color: '#13C1AC', domain: 'es.wallapop.com' },
   milanuncios: { id: 'milanuncios', name: 'Milanuncios', color: '#22C55E', domain: 'www.milanuncios.com' },
   motosnet: { id: 'motosnet', name: 'Motos.net', color: '#EF4444', domain: 'motos.coches.net' },
-  autoscout24: { id: 'autoscout24', name: 'AutoScout24', color: '#F59E0B', domain: 'www.autoscout24.es' }
+  autoscout24: { id: 'autoscout24', name: 'AutoScout24', color: '#F59E0B', domain: 'www.autoscout24.es' },
+  ocasionplus: { id: 'ocasionplus', name: 'OcasionPlus', color: '#3B82F6', domain: 'www.ocasionplus.com' },
+  vendoencanarias: { id: 'vendoencanarias', name: 'VendoEnCanarias', color: '#8B5CF6', domain: 'vendoencanarias.es' },
+  tablondeanuncios: { id: 'tablondeanuncios', name: 'Tablón Anuncios', color: '#EC4899', domain: 'www.tablondeanuncios.com' },
+  anundos: { id: 'anundos', name: 'Anundos', color: '#06B6D4', domain: 'anundos.com' }
 };
 
-// Cache en memoria con TTL de 5 minutos para respuestas instantáneas al filtrar/cambiar radio
-const CACHE_TTL_MS = 5 * 60 * 1000;
+// Cache en memoria: 5 min para portales abiertos, 30 min para Adevinta (Motos.net / Milanuncios) para evitar límites de IP
+const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+const PORTAL_TTL_MS = {
+  milanuncios: 30 * 60 * 1000,
+  motosnet: 30 * 60 * 1000
+};
 const portalCache = new Map();
+
+function stripHtml(str = '') {
+  return String(str)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&euro;/gi, '€')
+    .replace(/&aacute;/gi, 'á').replace(/&eacute;/gi, 'é').replace(/&iacute;/gi, 'í').replace(/&oacute;/gi, 'ó').replace(/&uacute;/gi, 'ú').replace(/&ntilde;/gi, 'ñ')
+    .replace(/&Aacute;/gi, 'Á').replace(/&Eacute;/gi, 'É').replace(/&Iacute;/gi, 'Í').replace(/&Oacute;/gi, 'Ó').replace(/&Uacute;/gi, 'Ú').replace(/&Ntilde;/gi, 'Ñ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 11000) {
   const ctrl = new AbortController();
@@ -441,11 +463,280 @@ async function scrapeAutoScout24() {
   return [...byId.values()];
 }
 
+// 5. OCASIONPLUS (JSON-LD ItemList público, concesionarios en Canarias)
+async function fetchOcasionPlusProvince(slug, defaultCity, defaultIsland, defaultProvince) {
+  const url = `https://www.ocasionplus.com/motos-segunda-mano/${slug}`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  if (!res.ok) throw new Error(`OcasionPlus HTTP ${res.status}`);
+  const html = await res.text();
+  const ldMatches = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
+  const results = [];
+  const resolved = resolveCanariasLocation(defaultCity, defaultProvince);
+  if (!resolved) return [];
+
+  for (const m of ldMatches) {
+    try {
+      const json = JSON.parse(m[1]);
+      if (json['@type'] !== 'ItemList' || !Array.isArray(json.itemListElement)) continue;
+      for (const item of json.itemListElement) {
+        if (item['@type'] !== 'Vehicle') continue;
+        const price = Number(item.offers?.price);
+        if (!price || price <= 0) continue;
+        const adUrl = item.offers?.url || url;
+        const extId = adUrl.split('-').pop() || item.name;
+        const year = item.productionDate ? parseInt(String(item.productionDate).slice(0, 4), 10) : null;
+        const km = typeof item.mileageFromOdometer?.value === 'number' ? item.mileageFromOdometer.value : null;
+        const hpMatch = String(item.model || item.description || '').match(/(\d{2,3})\s*CV/i);
+
+        results.push(
+          enrichListing({
+            portal: 'ocasionplus',
+            externalId: extId,
+            title: item.name || item.model || 'Moto de ocasión',
+            description: [item.description, item.fuelType, 'Concesionario con garantía y financiación'].filter(Boolean).join(' · '),
+            make: item.brand?.name || null,
+            price,
+            year,
+            km,
+            hp: hpMatch ? parseInt(hpMatch[1], 10) : null,
+            images: item.image ? [item.image] : [],
+            city: defaultCity,
+            island: defaultIsland,
+            province: defaultProvince,
+            lat: resolved.lat,
+            lon: resolved.lon,
+            sellerType: 'profesional',
+            url: adUrl,
+            publishedAt: null
+          })
+        );
+      }
+    } catch {
+      // Ignorar JSON-LD malformado
+    }
+  }
+  return results;
+}
+
+async function scrapeOcasionPlus() {
+  const settled = await Promise.allSettled([
+    fetchOcasionPlusProvince('santa-cruz-de-tenerife', 'Santa Cruz de Tenerife', 'Tenerife', 'Santa Cruz de Tenerife'),
+    fetchOcasionPlusProvince('las-palmas', 'Las Palmas de Gran Canaria', 'Gran Canaria', 'Las Palmas')
+  ]);
+  const byId = new Map();
+  for (const s of settled) {
+    if (s.status === 'fulfilled') {
+      for (const item of s.value) {
+        if (!byId.has(item.id)) byId.set(item.id, item);
+      }
+    }
+  }
+  return [...byId.values()];
+}
+
+// 6. VENDOENCANARIAS (Clasificados locales de todas las Islas Canarias)
+async function scrapeVendoEnCanarias() {
+  const url = 'https://vendoencanarias.es/category/automoviles/motos';
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  if (!res.ok) throw new Error(`VendoEnCanarias HTTP ${res.status}`);
+  const html = await res.text();
+  const blocks = html.split('<div class="item-list">').slice(1);
+  const byId = new Map();
+
+  for (const block of blocks) {
+    const titleMatch = block.match(/<h3[^>]*add-title[^>]*>[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!titleMatch) continue;
+    const adUrl = titleMatch[1].trim();
+    const title = stripHtml(titleMatch[2]);
+
+    const priceMatch = block.match(/class="item-price[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+    const priceNum = priceMatch ? parseInt(stripHtml(priceMatch[1]).replace(/\D/g, ''), 10) : 0;
+    if (!priceNum || priceNum <= 0) continue;
+    if (isLikelyAccessoryOrNonBike(title, priceNum)) continue;
+
+    const imgMatch = block.match(/<img[^>]+src="(https?:\/\/vendoencanarias\.es\/storage\/[^"]+)"/i);
+    const locMatch = block.match(/class="item-location"[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+    const regMatch = block.match(/class="item-region"[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+    const cityName = locMatch ? stripHtml(locMatch[1]) : '';
+    const islandName = regMatch ? stripHtml(regMatch[1]) : '';
+
+    const resolved = resolveCanariasLocation(cityName, islandName) || resolveCanariasLocation(islandName, '') || resolveCanariasLocation('Tenerife', '');
+    if (!resolved) continue;
+
+    const extId = adUrl.match(/\/(\d+)(?:\/)?$/)?.[1] || adUrl;
+    const item = enrichListing({
+      portal: 'vendoencanarias',
+      externalId: extId,
+      title,
+      description: `Anuncio publicado en VendoEnCanarias · ${cityName || resolved.name.split(' (')[0]} (${resolved.island})`,
+      price: priceNum,
+      images: imgMatch ? [imgMatch[1]] : [],
+      city: cityName || resolved.name.split(' (')[0],
+      island: resolved.island,
+      province: resolved.province,
+      lat: resolved.lat,
+      lon: resolved.lon,
+      sellerType: 'particular',
+      url: adUrl,
+      publishedAt: null
+    });
+    if (!byId.has(item.id)) byId.set(item.id, item);
+  }
+  return [...byId.values()];
+}
+
+// 7. TABLÓN DE ANUNCIOS (Tenerife y Las Palmas, codificación ISO-8859-1)
+async function fetchTablonProvince(slug, defaultCity, defaultIsland, defaultProvince) {
+  const url = `https://www.tablondeanuncios.com/motos-segunda-mano-en-${slug}/motos.htm`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  if (!res.ok) throw new Error(`Tablon HTTP ${res.status}`);
+  const buf = await res.arrayBuffer();
+  const html = new TextDecoder('latin1').decode(buf);
+
+  const results = [];
+  const adRegex = /<a[^>]+id="a(\d+)"[^>]*href="([^"]+)"[^>]*class="titleAd"[^>]*>([\s\S]*?)<\/a>/gi;
+  const resolvedDefault = resolveCanariasLocation(defaultCity, defaultProvince);
+  if (!resolvedDefault) return [];
+
+  let m;
+  while ((m = adRegex.exec(html)) !== null) {
+    const extId = m[1];
+    const relUrl = m[2];
+    const title = stripHtml(m[3]);
+    const body = html.slice(m.index + m[0].length, m.index + m[0].length + 2200);
+
+    const priceMatch = body.match(/<strong>\s*([\d.]+)\s*(?:&euro;|€)/i) || body.match(/([\d.]{3,7})\s*(?:&euro;|€)/i);
+    const priceNum = priceMatch ? parseInt(priceMatch[1].replace(/\./g, ''), 10) : 0;
+    if (!priceNum || priceNum <= 0) continue;
+    if (isLikelyAccessoryOrNonBike(title, priceNum)) continue;
+
+    // Buscar imagen justo antes del enlace a{extId}
+    const startIdx = Math.max(0, m.index - 650);
+    const preCtx = html.slice(startIdx, m.index);
+    const imgMatch = preCtx.match(/data-src="(https?:\/\/[^"]+)"/i) || preCtx.match(/src="(https?:\/\/images[^"]+)"/i);
+    const img = imgMatch && !imgMatch[1].includes('no-image') ? imgMatch[1] : null;
+
+    const descMatch = body.match(/<p[^>]*class="hide-for-small-only"[^>]*>([\s\S]*?)<\/p>/i);
+    const description = descMatch ? stripHtml(descMatch[1]).slice(0, 320) : '';
+
+    const adUrl = relUrl.startsWith('http') ? relUrl : `https://www.tablondeanuncios.com${relUrl}`;
+
+    results.push(
+      enrichListing({
+        portal: 'tablondeanuncios',
+        externalId: extId,
+        title,
+        description,
+        price: priceNum,
+        images: img ? [img] : [],
+        city: defaultCity,
+        island: defaultIsland,
+        province: defaultProvince,
+        lat: resolvedDefault.lat,
+        lon: resolvedDefault.lon,
+        sellerType: 'particular',
+        url: adUrl,
+        publishedAt: null
+      })
+    );
+  }
+  return results;
+}
+
+async function scrapeTablon() {
+  const settled = await Promise.allSettled([
+    fetchTablonProvince('tenerife', 'Santa Cruz de Tenerife', 'Tenerife', 'Santa Cruz de Tenerife'),
+    fetchTablonProvince('laspalmas', 'Las Palmas de Gran Canaria', 'Gran Canaria', 'Las Palmas')
+  ]);
+  const byId = new Map();
+  for (const s of settled) {
+    if (s.status === 'fulfilled') {
+      for (const item of s.value) {
+        if (!byId.has(item.id)) byId.set(item.id, item);
+      }
+    }
+  }
+  return [...byId.values()];
+}
+
+// 8. ANUNDOS CANARIAS (Tenerife y Las Palmas)
+async function fetchAnundosSubdomain(sub, defaultIsland, defaultProvince) {
+  const url = `https://${sub}.anundos.com/motor/motos/`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: 'text/html,application/xhtml+xml' } });
+  if (!res.ok) throw new Error(`Anundos HTTP ${res.status}`);
+  const html = await res.text();
+  const blocks = html.split(/<div id="anuncio-(\d+)" class="anuncio">/i);
+  const results = [];
+
+  for (let i = 1; i < blocks.length; i += 2) {
+    const extId = blocks[i];
+    const block = blocks[i + 1] || '';
+
+    const titleMatch = block.match(/<h2[^>]*>[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!titleMatch) continue;
+    const adUrl = titleMatch[1].startsWith('http') ? titleMatch[1] : `https://${sub}.anundos.com${titleMatch[1]}`;
+    const title = stripHtml(titleMatch[2]);
+
+    const priceMatch = block.match(/class="precio"[^>]*>([\s\S]*?)<\/div>/i);
+    const priceNum = priceMatch ? parseInt(stripHtml(priceMatch[1]).replace(/\D/g, ''), 10) : 0;
+    if (!priceNum || priceNum <= 0) continue;
+    if (isLikelyAccessoryOrNonBike(title, priceNum)) continue;
+
+    const imgMatch = block.match(/<div class="imagen"[^>]*>[\s\S]*?<img[^>]+src="([^"]+)"/i);
+    const descMatch = block.match(/<p>([\s\S]*?)<\/p>/i);
+    const cityMatch = block.match(/Motos en <b>([^<]+)<\/b>/i);
+    const cityName = cityMatch ? stripHtml(cityMatch[1]) : defaultIsland;
+
+    const resolved = resolveCanariasLocation(cityName, defaultProvince) || resolveCanariasLocation(defaultIsland, defaultProvince);
+    if (!resolved) continue;
+
+    results.push(
+      enrichListing({
+        portal: 'anundos',
+        externalId: extId,
+        title,
+        description: descMatch ? stripHtml(descMatch[1]) : '',
+        price: priceNum,
+        images: imgMatch ? [imgMatch[1]] : [],
+        city: cityName,
+        island: resolved.island,
+        province: resolved.province,
+        lat: resolved.lat,
+        lon: resolved.lon,
+        sellerType: 'particular',
+        url: adUrl,
+        publishedAt: null
+      })
+    );
+  }
+  return results;
+}
+
+async function scrapeAnundos() {
+  const settled = await Promise.allSettled([
+    fetchAnundosSubdomain('tenerife', 'Tenerife', 'Santa Cruz de Tenerife'),
+    fetchAnundosSubdomain('las-palmas', 'Gran Canaria', 'Las Palmas')
+  ]);
+  const byId = new Map();
+  for (const s of settled) {
+    if (s.status === 'fulfilled') {
+      for (const item of s.value) {
+        if (!byId.has(item.id)) byId.set(item.id, item);
+      }
+    }
+  }
+  return [...byId.values()];
+}
+
 const SCRAPERS = {
   wallapop: scrapeWallapop,
   milanuncios: scrapeMilanuncios,
   motosnet: scrapeMotosNet,
-  autoscout24: scrapeAutoScout24
+  autoscout24: scrapeAutoScout24,
+  ocasionplus: scrapeOcasionPlus,
+  vendoencanarias: scrapeVendoEnCanarias,
+  tablondeanuncios: scrapeTablon,
+  anundos: scrapeAnundos
 };
 
 export async function fetchAllPortals({ forceRefresh = false } = {}) {
@@ -455,7 +746,8 @@ export async function fetchAllPortals({ forceRefresh = false } = {}) {
 
   const tasks = Object.entries(SCRAPERS).map(async ([portalId, scraperFn]) => {
     const cached = portalCache.get(portalId);
-    if (!forceRefresh && cached && now - cached.timestamp < CACHE_TTL_MS) {
+    const ttl = PORTAL_TTL_MS[portalId] || DEFAULT_CACHE_TTL_MS;
+    if (!forceRefresh && cached && now - cached.timestamp < ttl) {
       portalStatuses[portalId] = {
         ...PORTALS_META[portalId],
         ok: true,

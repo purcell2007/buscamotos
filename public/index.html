@@ -44,7 +44,7 @@
       <div class="nav-actions">
         <div id="navPortalStatus" class="nav-live-pill" title="Conexión en directo sin registro">
           <span class="pulse-dot"></span>
-          <span>4 portales en vivo</span>
+          <span>8 portales integrados</span>
         </div>
         <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button" title="Forzar actualización en tiempo real">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -342,6 +342,12 @@
         <!-- ACTIVE FILTER CHIPS -->
         <div id="activeChips" class="active-chips"></div>
 
+        <!-- DIRECT PORTAL SHORTCUTS (for login/captcha gated portals like Facebook Marketplace & Domingo Alonso) -->
+        <div id="externalShortcuts" class="external-shortcuts">
+          <span class="ext-label">Abrir esta misma búsqueda también en:</span>
+          <div id="externalShortcutLinks" class="ext-links"></div>
+        </div>
+
         <!-- BEST PRICE EXPLAINER BANNER (shown when duplicates exist) -->
         <div id="bestPriceBanner" class="best-price-banner hidden">
           <div class="bp-icon">★</div>
@@ -421,7 +427,7 @@
             <span class="portal-dot" style="background:#13C1AC"></span>
             <div>
               <strong>Wallapop</strong>
-              <small>Particulares y tiendas en Canarias</small>
+              <small>Particulares y tiendas en toda Canarias</small>
             </div>
           </div>
           <div class="portal-tile">
@@ -442,7 +448,35 @@
             <span class="portal-dot" style="background:#F59E0B"></span>
             <div>
               <strong>AutoScout24</strong>
-              <small>Motos verificadas en España y Canarias</small>
+              <small>Motos verificadas en Canarias</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#3B82F6"></span>
+            <div>
+              <strong>OcasionPlus</strong>
+              <small>Concesionarios con garantía</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#8B5CF6"></span>
+            <div>
+              <strong>VendoEnCanarias</strong>
+              <small>Clasificados locales del archipiélago</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#EC4899"></span>
+            <div>
+              <strong>Tablón de Anuncios</strong>
+              <small>Motos en Tenerife y Las Palmas</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#06B6D4"></span>
+            <div>
+              <strong>Anundos Canarias</strong>
+              <small>Particulares en Tenerife y Gran Canaria</small>
             </div>
           </div>
         </div>
