@@ -1,0 +1,17 @@
+{
+  "name": "buscamotos-canarias",
+  "version": "1.0.0",
+  "description": "Metabuscador de motos de segunda mano y ocasión en Canarias con búsqueda por radio en kilómetros y comparador de mejor precio entre portales.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}

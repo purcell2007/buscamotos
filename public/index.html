@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuscaMotos Canarias — Comparador de motos en Tenerife y Canarias al mejor precio</title>
+  <meta name="description" content="Busca motos de segunda mano y ocasión en Tenerife y toda Canarias en tiempo real. Compara Wallapop, Milanuncios, Motos.net y AutoScout24 por radio en kilómetros y encuentra siempre el menor precio sin anuncios repetidos." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- NAV -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="9" fill="url(#bmGrad)" />
+            <circle cx="9.5" cy="21" r="4" stroke="#fff" stroke-width="2.2" />
+            <circle cx="22.5" cy="21" r="4" stroke="#fff" stroke-width="2.2" />
+            <path d="M9.5 21L13.5 13H19L22.5 21M13.5 13L11.5 10H15.5M19 13L21 10.5H24" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="bmGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#F97316" />
+                <stop offset="1" stop-color="#EA580C" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>BuscaMotos</strong>
+          <small>CANARIAS</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#buscador">Buscador</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#portales">Portales en vivo</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div id="navPortalStatus" class="nav-live-pill" title="Conexión en directo sin registro">
+          <span class="pulse-dot"></span>
+          <span>4 portales en vivo</span>
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button" title="Forzar actualización en tiempo real">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO LANDING -->
+  <section id="top" class="hero">
+    <div class="hero-bg-grid" aria-hidden="true"></div>
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-badge">SIN REGISTRO · TIEMPO REAL</span>
+          <span>Tenerife y todo el archipiélago canario</span>
+        </div>
+
+        <h1>
+          Todas las motos de <span class="text-gradient">Canarias</span>,<br />
+          siempre al <span class="hero-underline">menor precio</span>
+        </h1>
+
+        <p class="hero-lead">
+          Rastreamos los principales portales de motos en España y Canarias sin pedirte login.
+          Elige tu localidad en Tenerife o cualquier isla, ajusta el radio hasta <strong>400 km</strong> y te mostramos cada moto una sola vez — <strong>subrayando el portal más barato</strong> si aparece en varios sitios.
+        </p>
+
+        <!-- QUICK SEARCH CARD -->
+        <form id="heroSearchForm" class="hero-search-card">
+          <div class="hero-search-row">
+            <div class="field-group">
+              <label for="heroLocality">Localidad de origen</label>
+              <select id="heroLocality" name="locality"></select>
+            </div>
+            <div class="field-group">
+              <label for="heroQuery">¿Qué moto buscas?</label>
+              <input id="heroQuery" type="text" placeholder="Ej. Honda PCX, MT-07, BMW GS, 125cc..." autocomplete="off" />
+            </div>
+            <button type="submit" class="btn btn-primary hero-submit">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              Buscar motos
+            </button>
+          </div>
+
+          <div class="hero-radius-bar">
+            <div class="radius-header">
+              <span>Radio de búsqueda desde <strong id="heroOriginLabel">Santa Cruz de Tenerife</strong></span>
+              <span class="radius-value-pill"><strong id="heroRadiusValue">200</strong> km</span>
+            </div>
+            <input id="heroRadiusRange" type="range" min="10" max="400" step="5" value="200" aria-label="Radio de búsqueda en kilómetros" />
+            <div class="radius-presets" id="heroRadiusPresets">
+              <button type="button" data-radius="10">10 km</button>
+              <button type="button" data-radius="25">25 km</button>
+              <button type="button" data-radius="50">50 km</button>
+              <button type="button" data-radius="100">100 km</button>
+              <button type="button" data-radius="200" class="active">200 km</button>
+              <button type="button" data-radius="300">300 km</button>
+              <button type="button" data-radius="400">400 km</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- LIVE METRICS -->
+        <div class="hero-stats">
+          <div class="stat-item">
+            <strong id="statTotalBikes">—</strong>
+            <span>Motos únicas en tu radio</span>
+          </div>
+          <div class="stat-item">
+            <strong id="statBestPrices">—</strong>
+            <span>Con mejor precio subrayado</span>
+          </div>
+          <div class="stat-item">
+            <strong id="statDedupRemoved">—</strong>
+            <span>Duplicados eliminados</span>
+          </div>
+          <div class="stat-item">
+            <strong id="statIslands">—</strong>
+            <span>Islas en tu radio</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CANARIAS ARCHIPELAGO RADAR MAP -->
+      <div class="hero-map-card">
+        <div class="map-card-header">
+          <div>
+            <span class="map-kicker">RADAR GEOGRÁFICO EN VIVO</span>
+            <h2 id="mapTitle">Radio de 200 km desde Santa Cruz de Tenerife</h2>
+          </div>
+          <span class="map-legend">
+            <i class="dot-origin"></i> Origen
+            <i class="dot-bike"></i> Motos
+            <i class="dot-best"></i> Mejor precio
+          </span>
+        </div>
+        <div class="map-canvas-wrap">
+          <svg id="canariasMap" viewBox="0 0 600 320" role="img" aria-label="Mapa interactivo de las Islas Canarias con radio de búsqueda">
+            <defs>
+              <radialGradient id="oceanGlow" cx="50%" cy="50%" r="60%">
+                <stop offset="0%" stop-color="#17253D" />
+                <stop offset="100%" stop-color="#0B1220" />
+              </radialGradient>
+              <radialGradient id="radiusFill" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(249,115,22,0.28)" />
+                <stop offset="75%" stop-color="rgba(249,115,22,0.10)" />
+                <stop offset="100%" stop-color="rgba(249,115,22,0.03)" />
+              </radialGradient>
+            </defs>
+            <rect width="600" height="320" fill="url(#oceanGlow)" rx="14" />
+            <!-- Subtle lat/lon grid -->
+            <g class="map-grid-lines" stroke="rgba(148,163,184,0.1)" stroke-width="1">
+              <line x1="0" y1="80" x2="600" y2="80" />
+              <line x1="0" y1="160" x2="600" y2="160" />
+              <line x1="0" y1="240" x2="600" y2="240" />
+              <line x1="120" y1="0" x2="120" y2="320" />
+              <line x1="240" y1="0" x2="240" y2="320" />
+              <line x1="360" y1="0" x2="360" y2="320" />
+              <line x1="480" y1="0" x2="480" y2="320" />
+            </g>
+            <!-- Islands silhouettes layer (populated by JS with accurate geo-projection) -->
+            <g id="mapIslandsLayer"></g>
+            <!-- Dynamic radius circle -->
+            <g id="mapRadiusLayer"></g>
+            <!-- Dynamic bike pins -->
+            <g id="mapBikesLayer"></g>
+            <!-- Origin pulsing pin -->
+            <g id="mapOriginLayer"></g>
+          </svg>
+        </div>
+        <div id="portalStatusBar" class="portal-status-bar">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP / SEARCH WORKSPACE -->
+  <main id="buscador" class="workspace">
+    <div class="container workspace-layout">
+      <!-- FILTER SIDEBAR -->
+      <aside id="filterSidebar" class="filters-panel" aria-label="Filtros de búsqueda de motos">
+        <div class="filters-header">
+          <h2>Filtros de búsqueda</h2>
+          <button id="resetFiltersBtn" type="button" class="link-btn">Limpiar todo</button>
+        </div>
+
+        <div class="filter-block highlight-toggle">
+          <label class="switch-row">
+            <input id="filterOnlyBestPrice" type="checkbox" />
+            <span class="switch-slider"></span>
+            <span class="switch-label">
+              <strong>Solo mejor precio en varios portales</strong>
+              <small>Motos detectadas en 2+ portales donde subrayamos la más barata</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterLocality">Localidad (Tenerife / Canarias)</label>
+          <select id="filterLocality"></select>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-label-row">
+            <label class="filter-label" for="filterRadius">Radio máximo</label>
+            <span class="filter-badge"><span id="filterRadiusVal">200</span> km</span>
+          </div>
+          <input id="filterRadius" type="range" min="10" max="400" step="5" value="200" />
+          <div class="mini-presets">
+            <button type="button" data-radius="25">25</button>
+            <button type="button" data-radius="50">50</button>
+            <button type="button" data-radius="100">100</button>
+            <button type="button" data-radius="200">200</button>
+            <button type="button" data-radius="300">300</button>
+            <button type="button" data-radius="400">400 km</button>
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterQuery">Palabra clave o modelo</label>
+          <input id="filterQuery" type="search" placeholder="Ej. Transalp, TMAX, Hornet, ABS..." />
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterMake">Marca</label>
+          <select id="filterMake">
+            <option value="">Todas las marcas</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterCategory">Tipo de moto</label>
+          <select id="filterCategory">
+            <option value="">Todos los tipos</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <span class="filter-label">Precio (€)</span>
+          <div class="two-col">
+            <input id="filterMinPrice" type="number" min="0" step="250" placeholder="Mín €" />
+            <input id="filterMaxPrice" type="number" min="0" step="250" placeholder="Máx €" />
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <span class="filter-label">Año de matriculación</span>
+          <div class="two-col">
+            <input id="filterMinYear" type="number" min="1985" max="2026" placeholder="Desde" />
+            <input id="filterMaxYear" type="number" min="1985" max="2026" placeholder="Hasta" />
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterMaxKm">Kilómetros máximos</label>
+          <select id="filterMaxKm">
+            <option value="">Cualquier kilometraje</option>
+            <option value="2000">Hasta 2.000 km</option>
+            <option value="5000">Hasta 5.000 km</option>
+            <option value="10000">Hasta 10.000 km</option>
+            <option value="20000">Hasta 20.000 km</option>
+            <option value="35000">Hasta 35.000 km</option>
+            <option value="50000">Hasta 50.000 km</option>
+            <option value="80000">Hasta 80.000 km</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterCC">Cilindrada</label>
+          <select id="filterCC">
+            <option value="">Todas las cilindradas</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterLicense">Carnet</label>
+          <select id="filterLicense">
+            <option value="">Cualquier carnet</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label" for="filterSeller">Tipo de vendedor</label>
+          <select id="filterSeller">
+            <option value="">Todos (Particular y Profesional)</option>
+            <option value="particular">Particular</option>
+            <option value="profesional">Profesional / Concesionario</option>
+          </select>
+        </div>
+
+        <div class="filter-block">
+          <span class="filter-label">Portales consultados</span>
+          <div id="filterPortals" class="portal-checkboxes"></div>
+        </div>
+      </aside>
+
+      <!-- RESULTS COLUMN -->
+      <section class="results-area" aria-live="polite">
+        <div class="results-toolbar">
+          <div class="results-summary">
+            <button id="mobileFilterToggle" type="button" class="btn btn-outline btn-sm mobile-only">
+              Filtros
+            </button>
+            <div>
+              <h2 id="resultsHeadline">Buscando motos en Canarias...</h2>
+              <p id="resultsSubline" class="muted">Consultando Wallapop, Milanuncios, Motos.net y AutoScout24 en tiempo real</p>
+            </div>
+          </div>
+
+          <div class="results-controls">
+            <label for="sortSelect" class="sr-only">Ordenar resultados</label>
+            <select id="sortSelect" class="sort-select">
+              <option value="relevance">Ordenar: Relevancia y mejor precio</option>
+              <option value="price_asc">Precio: menor a mayor</option>
+              <option value="price_desc">Precio: mayor a menor</option>
+              <option value="distance_asc">Distancia: más cercanas</option>
+              <option value="km_asc">Kilómetros: menos km</option>
+              <option value="year_desc">Año: más nuevas</option>
+              <option value="recent">Más recientes</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ACTIVE FILTER CHIPS -->
+        <div id="activeChips" class="active-chips"></div>
+
+        <!-- BEST PRICE EXPLAINER BANNER (shown when duplicates exist) -->
+        <div id="bestPriceBanner" class="best-price-banner hidden">
+          <div class="bp-icon">★</div>
+          <div class="bp-text">
+            <strong>Comparador anti-duplicados activo:</strong>
+            <span id="bestPriceBannerText"></span>
+          </div>
+          <button id="bannerFilterBestBtn" type="button" class="btn btn-amber btn-sm">Ver solo mejores precios</button>
+        </div>
+
+        <!-- LOADING SKELETONS -->
+        <div id="loadingGrid" class="cards-grid">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon">🏍️</div>
+          <h3>No hemos encontrado motos con esos filtros</h3>
+          <p>Prueba a ampliar el radio en kilómetros (hasta 400 km para cubrir toda Canarias) o relajar algún filtro de marca, año o precio.</p>
+          <button id="emptyResetBtn" type="button" class="btn btn-primary">Restablecer filtros</button>
+        </div>
+
+        <!-- MOTORCYCLE CARDS GRID -->
+        <div id="cardsGrid" class="cards-grid hidden"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- HOW IT WORKS (LANDING SECTION) -->
+  <section id="como-funciona" class="landing-section">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-kicker">DISEÑADO PARA CANARIAS</span>
+        <h2>Cómo encuentra BuscaMotos tu próxima moto al mejor precio</h2>
+        <p>Un metabuscador abierto a todo el mundo en internet, sin cuentas ni suscripciones, pensado para el mercado insular.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-num">01</div>
+          <h3>Radio real desde Tenerife y Canarias</h3>
+          <p>Selecciona tu municipio en Tenerife (Santa Cruz, La Laguna, Arona, Adeje, Puerto de la Cruz…) o cualquier otra isla y ajusta el radio de 10 a 400 km para buscar solo en tu isla o en todo el archipiélago.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-num">02</div>
+          <h3>Sin anuncios repetidos: subrayamos el más barato</h3>
+          <p>Muchos vendedores publican la misma moto en varios portales con distinto precio. Nuestro motor detecta coincidencias exactas, elimina duplicados y te <strong>subraya siempre el portal con el precio más bajo</strong>.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-num">03</div>
+          <h3>Acceso directo al anuncio real sin loguearte</h3>
+          <p>Cada ficha muestra fotos, kilómetros, año, cilindrada y distancia real. Al pulsar en el anuncio se abre directamente la página original del portal en una nueva ventana para contactar con el vendedor.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONNECTED PORTALS SECTION -->
+  <section id="portales" class="portals-section">
+    <div class="container">
+      <div class="portals-box">
+        <div>
+          <span class="section-kicker">FUENTES EN TIEMPO REAL</span>
+          <h2>Portales integrados sin necesidad de iniciar sesión</h2>
+          <p>Consultamos directamente los anuncios públicos de motos en Canarias de los portales de referencia, respetando siempre el enlace original de cada anuncio.</p>
+        </div>
+        <div class="portals-grid" id="portalsShowcase">
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#13C1AC"></span>
+            <div>
+              <strong>Wallapop</strong>
+              <small>Particulares y tiendas en Canarias</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#22C55E"></span>
+            <div>
+              <strong>Milanuncios</strong>
+              <small>Tenerife y Las Palmas</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#EF4444"></span>
+            <div>
+              <strong>Motos.net</strong>
+              <small>Ocasión y concesionarios</small>
+            </div>
+          </div>
+          <div class="portal-tile">
+            <span class="portal-dot" style="background:#F59E0B"></span>
+            <div>
+              <strong>AutoScout24</strong>
+              <small>Motos verificadas en España y Canarias</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>BuscaMotos Canarias</strong>
+        <p>Metabuscador público de motos de segunda mano y ocasión en las Islas Canarias. Todos los enlaces redirigen al anuncio original en su portal correspondiente.</p>
+      </div>
+      <div class="footer-meta">
+        <span>Cobertura: Tenerife · Gran Canaria · Lanzarote · Fuerteventura · La Palma · La Gomera · El Hierro</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DETAIL & MULTI-PORTAL COMPARISON MODAL -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <button id="modalCloseBtn" class="modal-close" type="button" aria-label="Cerrar ventana">&times;</button>
+      <div id="modalContent" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
